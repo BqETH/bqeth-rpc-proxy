@@ -1,0 +1,84 @@
+name: web3app
+
+configs:
+  proxy_config:
+    content: |
+      logger:
+        level: info
+      endpoints:
+        - id: 137
+          code: polygon
+          list:
+            - url: "https://polygon-mainnet.infura.io/v3/"
+              get_logs_max_range: 10000
+            - url: "https://polygon-mainnet.g.alchemy.com/v2/"
+              get_logs_max_range: 10
+      cache:
+        results:
+          disable: false
+          expiry_durations:
+            eth_chainId: 2mo
+            eth_getLogs: 2w
+            eth_getTransactionByHash: 2w
+            eth_getTransactionReceipt: 2w
+            eth_getTransactionByBlockHashAndIndex: 2w
+            eth_getTransactionByBlockNumberAndIndex: 2w
+          smart_caching:
+            enabled: true
+            target_contracts:
+              - "0x52f6Fa85Bb5BdB70898828Af1d7098744Ff62c57"
+              - "0x778529C830f5DCe2bB3fe4C55f499d6A12EE00de"
+            contract_ttl: 2mo
+            non_contract_ttl: 7d
+            monitored_methods:
+              - "eth_getLogs"
+              - "eth_getTransactionByHash"
+              - "eth_getTransactionReceipt"
+              - "eth_getTransactionByBlockHashAndIndex"
+              - "eth_getTransactionByBlockNumberAndIndex"
+
+services:
+
+  proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - WEB3RPCPROXY_LOGGER_LEVEL=info
+      - WEB3RPCPROXY_REDIS_URL=redis://redis:6379
+      - WEB3RPCPROXY_CACHE_RESULTS_DISABLE=false
+      - WEB3RPCPROXY_CACHE_RESULTS_SMART_CACHING_ENABLED=true
+      - WEB3RPCPROXY_CACHE_RESULTS_SMART_CACHING_CONTRACT_TTL=2mo
+      - WEB3RPCPROXY_CACHE_RESULTS_SMART_CACHING_NON_CONTRACT_TTL=7d
+      - WEB3RPCPROXY_CACHE_RESULTS_SMART_CACHING_TARGET_CONTRACTS=0x52f6Fa85Bb5BdB70898828Af1d7098744Ff62c57 0x778529C830f5DCe2bB3fe4C55f499d6A12EE00de
+      - WEB3RPCPROXY_CACHE_RESULTS_SMART_CACHING_PROXY_IMPL_MAPPINGS=0x52f6Fa85Bb5BdB70898828Af1d7098744Ff62c57:0x1bCc95f3d003da6573bcaDD86e4233B03cD5383e 0x7012ecFC16407de548d716696095e516B986e36d 0x3f741c0602e2106B8f0438Fd5860598AdFB34512 0x31791d8D739B6b49D4A9d8335e7B9E6EbD18f268 0xEC17544E8676f27a187834D905986dc686B2DE6E 0xd0766C02e5f13be300516D6280DE3d57C7d346F4 0x5a49D61477B15416BA98e9e88590a3D80548365B 0xcF531407353C6939D2998F027fC642e74A6a3415 0x86cdB54E85828eF7c7e4Cfea3D4C930D0ceF131C 0xe66f810f66Fdfde229E0726F69aeB33BCe10D417 0x4Fb8F6456e4F111E2447E878eD713d62ADdDc9Eb
+      - WEB3RPCPROXY_CACHE_RESULTS_SMART_CACHING_MONITORED_METHODS=eth_getLogs eth_getTransactionByHash eth_getTransactionReceipt eth_getTransactionByBlockHashAndIndex eth_getTransactionByBlockNumberAndIndex
+      - WEB3RPCPROXY_CACHE_RESULTS_EXPIRY_DURATIONS_ETH_CHAINID=2mo
+      - WEB3RPCPROXY_CACHE_RESULTS_EXPIRY_DURATIONS_ETH_GETLOGS=2w
+      - WEB3RPCPROXY_CACHE_RESULTS_EXPIRY_DURATIONS_ETH_GETTRANSACTIONBYHASH=2w
+      - WEB3RPCPROXY_CACHE_RESULTS_EXPIRY_DURATIONS_ETH_GETTRANSACTIONRECEIPT=2w
+      - WEB3RPCPROXY_CACHE_RESULTS_EXPIRY_DURATIONS_ETH_GETTRANSACTIONBYBLOCKHASHANDINDEX=2w
+      - WEB3RPCPROXY_CACHE_RESULTS_EXPIRY_DURATIONS_ETH_GETTRANSACTIONBYBLOCKNUMBERANDINDEX=2w
+    # No dependencies needed - using static endpoints
+    networks:
+      - backend
+    depends_on:
+      - redis
+    ports: [8545:8545]
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6380:6379"
+    networks:
+      - backend
+    volumes:
+      - redis-data:/data
+
+networks:
+  app-bridge:
+    driver: bridge
+  backend: {}
+
+volumes:
+  redis-data:

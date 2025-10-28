@@ -1,0 +1,5 @@
+ docker build . -t dodozoo/web3-rpc-proxy:latest 
+ docker run -p 8080:8080 -d dodozoo/web3-rpc-proxy:latest
+ docker logs -f 5c691da1f21e353becb2d6f94172ddf6e2a8c414f9acbef21d456517473cb9e9
+
+add --platform linux/arm64  for the VIM4.

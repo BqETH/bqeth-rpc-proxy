@@ -1,0 +1,133 @@
+# default.yaml is the default configuration file
+# For local development, you can create a local.yaml to override the default configuration
+
+# Service configuration
+app:
+  # Service name
+  name: "Web3 RPC Proxy"
+  # Host and port where the service listens
+  host: :8545
+  # Expiration time for keep-alive connections
+  idle-timeout: 30s
+  # Print registered routes
+  print-routes: false
+  # Whether to enable prefork
+  prefork: false
+  # Enable production mode
+  production: false
+
+# Logger configuration
+logger:
+  level: debug
+
+# Database configuration
+# database:
+#   postgres:
+#     dsn: 'postgres://your-postgres-host:5432/your_db_name'
+
+# Redis configuration for data caching
+# redis:
+#   url: 'redis://your-redis-host:6379'
+
+# AMQP configuration, after startup, the service will automatically create an exchange
+# based on the following configuration and send request information to this exchange
+# amqp:
+#   url: amqp://your-mq-host:5672
+#   exchange: "your-exchange-name" # default: "web3rpcproxy.query.topic"
+#   exchange-type: "topic"
+
+# Tenant configuration
+# tenant:
+#   enable: true # Enable tenants rate limit
+
+# Data caching
+cache:
+  results:
+    # Total cache size in bytes (default: 512MB)
+    size: 1073741824  # 1GB for longer TTL caching
+    
+    # Disable caching entirely (default: false)
+    disable: false
+    
+    # Smart contract-aware caching configuration
+    smart_caching:
+      # Enable smart caching for contract-specific data
+      enabled: true
+      
+      # Target contract addresses to monitor (case-insensitive)
+      target_contracts:
+        - "0x52f6Fa85Bb5BdB70898828Af1d7098744Ff62c57"  # Replace with your actual contract address
+        - "0x778529C830f5DCe2bB3fe4C55f499d6A12EE00de"  
+      
+      # TTL for contract-related data (transactions, logs, receipts)
+      contract_ttl: 2mo
+      
+      # TTL for non-contract data (empty responses to avoid re-requesting)
+      non_contract_ttl: 7d
+      
+      # Methods to apply smart caching to
+      monitored_methods:
+        - "eth_getLogs"
+        - "eth_getTransactionByHash"
+        - "eth_getTransactionReceipt"
+        - "eth_getTransactionByBlockHashAndIndex"
+        - "eth_getTransactionByBlockNumberAndIndex"
+    
+    expiry_durations:
+      # Static data - can be cached for months
+      net_version: 2mo          # Network version rarely changes
+      eth_chainId: 2mo          # Chain ID never changes
+      
+      # Block data - can be cached for weeks to months
+      eth_getBlockByNumber: 1mo     # Historical blocks never change
+      eth_getBlockByHash: 1mo       # Historical blocks never change
+      eth_getBlockTransactionCountByNumber: 1mo
+      eth_getBlockTransactionCountByHash: 1mo
+      eth_getUncleCountByBlockHash: 1mo
+      eth_getUncleCountByBlockNumber: 1mo
+      eth_getUncleByBlockHashAndIndex: 1mo
+      eth_getUncleByBlockNumberAndIndex: 1mo
+      
+      # Transaction data - can be cached for weeks
+      eth_getTransactionByHash: 2w              # Transactions never change once confirmed
+      eth_getTransactionByBlockHashAndIndex: 2w
+      eth_getTransactionByBlockNumberAndIndex: 2w
+      eth_getTransactionReceipt: 2w             # Receipts never change once confirmed
+      
+      # Logs - can be cached for weeks (historical logs never change)
+      eth_getLogs: 2w
+      
+      # Account data - shorter cache for more recent data
+      eth_getTransactionCount: 1h               # Nonce changes frequently
+      
+      # Current block - very short cache
+      eth_blockNumber: 0.1s                     # Current block number changes frequently
+
+# BigCache configuration for agent service
+agent:
+  bigcache:
+    # Time after which entry can be evicted (must be >= max TTL in expiry_durations)
+    life_window: 3mo                            # 3 months to support 2mo TTL
+    
+    # Interval between removing expired entries (clean up)
+    clean_window: 1h                            # Clean up every hour
+    
+    # Number of shards (must be a power of 2, auto-calculated if not set)
+    # shards: 16
+    
+    # Max entry size in bytes (default: 512KB)
+    max_entry_size: 1048576                     # 1MB per entry
+    
+    # Hard max cache size in MB (0 = no limit)
+    hard_max_cache_size: 1024                   # 1GB total cache
+
+# Endpoint configuration, provides endpoint lists for each chain for the system to choose from
+endpoints:
+  # Chain ID
+  - id: 137
+    code: polygon
+    # Provide a list of available endpoints for Sepolia, choose the best one from the provided list
+    list:
+      - url: "https://polygon-mainnet.infura.io/v3/"
+        # Maximum block range for get_logs requests (0 = no limit)
+        get_logs_max_range: 10000
